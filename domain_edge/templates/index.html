@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% macro money(v) %}{% if v is none %}–{% else %}${{ "{:,.0f}".format(v) }}{% endif %}{% endmacro %}
+{% block body %}
+<p><strong>Estimates, not advice.</strong> The model is a rough, untested heuristic. Most domains never sell.</p>
+<form class="inline" method="post" action="/refresh"><button>Pull live auctions</button></form>
+<form class="inline" method="post" action="/upload" enctype="multipart/form-data">
+  <input type="file" name="file" accept=".csv" required><button>Upload CSV</button></form>
+<form class="inline" method="post" action="/demo"><button>Load sample data</button></form>
+<br>
+<form class="inline" method="post" action="/settings">
+  Budget $<input type="number" name="budget" value="{{ settings.budget }}" min="1" step="any">
+  Hold years <input type="number" name="hold_years" value="{{ settings.hold_years }}" min="1" max="10">
+  Commission <input type="number" name="commission" value="{{ settings.commission }}" min="0" max="0.9" step="0.01">
+  Required return <input type="number" name="required_return" value="{{ settings.required_return }}" min="0" max="10" step="0.05">
+  <button>Save</button></form>
+<form class="inline" method="post" action="/offers">
+  Verified offer elsewhere: <input name="domain" placeholder="domain.com" required>
+  $<input type="number" name="price" min="1" step="any" required>
+  <input name="venue" placeholder="where" required><button>Add</button></form>
+{% if sample %}<p class="msg">Sample data is showing: those rows are invented.</p>{% endif %}
+{% if not rows %}
+<p>Nothing to show. Pull live auctions (needs <code>NAMECHEAP_API_TOKEN</code>), use Upload CSV with a
+Namecheap export, or load sample data.</p>
+{% else %}
+<p><a href="/">All</a>{% for v, n in counts.items() %} · <a href="/?verdict={{ v }}">{{ v }} ({{ n }})</a>{% endfor %}
+ — showing {{ rows|length }} of {{ total }}</p>
+<table><tr><th>Domain</th><th>Verdict</th><th>Price now</th><th>Max bid</th><th>Resale value</th>
+<th>Sale chance / year</th><th>Total cost</th><th>Expected profit</th><th>Ends (UTC)</th><th>Why</th><th></th></tr>
+{% for x, s, offer in rows %}
+<tr><td>{% if x.url %}<a href="{{ x.url }}" target="_blank" rel="noopener noreferrer">{{ x.name }}</a>{% else %}{{ x.name }}{% endif %}</td>
+<td class="{{ s.verdict }}">{{ s.verdict }}{% if s.arbitrage %}<br>Arbitrage {{ money(s.arbitrage) }} ({{ offer[1] }}){% endif %}</td>
+<td>{{ money(x.entry_price) }}</td><td>{{ money(s.max_bid) }}</td><td>{{ money(s.value) }}</td>
+<td>{{ "%.1f"|format(s.sale_chance * 100) }}%</td><td>{{ money(s.cost) }}</td><td>{{ money(s.profit) }}</td>
+<td>{{ x.end.strftime("%d %b %H:%M") if x.end else "–" }}</td><td class="why">{{ s.reasons|join("; ") }}</td>
+<td><form method="post" action="/paper"><input type="hidden" name="listing_id" value="{{ x.id }}"><button>Paper trade</button></form></td></tr>
+{% endfor %}</table>
+{% endif %}
+{% endblock %}

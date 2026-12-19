@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Domain Edge</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark}
+body{font:14px/1.4 system-ui,sans-serif;margin:24px;max-width:1200px}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{border-bottom:1px solid #8884;padding:6px 8px;text-align:right;vertical-align:top}
+th:first-child,td:first-child,td.why{text-align:left}
+form.inline{display:inline-block;margin:4px 12px 4px 0}
+input[type=number]{width:6em}
+.Buy{color:#1a7f37;font-weight:700}.Watch{color:#9a6700;font-weight:700}.Skip{color:#888}
+.msg{padding:8px 12px;border:1px solid #8886;border-radius:6px}
+.why{font-size:12px;color:#888}
+</style></head><body>
+<h1>Domain Edge</h1>
+<p><a href="/">Auctions</a> · <a href="/paper">Paper trades</a></p>
+{% if msg %}<p class="msg">{{ msg }}</p>{% endif %}
+{% block body %}{% endblock %}
+</body></html>

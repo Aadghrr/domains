@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<p>Picks recorded without spending money. "Would have won" means the auction sold for less than your maximum bid.
+It says nothing about whether the name would resell.</p>
+<form method="post" action="/paper/refresh"><button>Check results</button></form>
+<table><tr><th>Domain</th><th>Your max bid</th><th>Final price</th><th>Result</th></tr>
+{% for p in picks %}
+<tr><td>{{ p.name }}</td><td>${{ "{:,.0f}".format(p.max_bid) }}</td>
+<td>{% if p.final_price is none %}–{% else %}${{ "{:,.0f}".format(p.final_price) }}{% endif %}</td><td>{{ p.result }}</td></tr>
+{% else %}<tr><td colspan="4">No paper trades yet.</td></tr>
+{% endfor %}</table>
+{% endblock %}
