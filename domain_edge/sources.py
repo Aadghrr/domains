@@ -66,7 +66,8 @@ def _listing(row: dict, sale_id: str | None = None) -> Listing | None:
         numbers[key] = None if numbers[key] is None else int(numbers[key])
     return Listing(id=sale_id or f"csv:{name}", name=name, end=_date(end),
                    url=url if url.startswith("https://") else None,
-                   status=str(status or "active").lower(), **numbers)
+                   status=str(status or "active").lower(),
+                   source="namecheap" if sale_id else "csv", **numbers)
 
 
 def parse_csv(text: str) -> list[Listing]:
@@ -96,8 +97,13 @@ class NamecheapClient:
         if response.status_code == 401:
             raise SourceError("Namecheap rejected the API token.")
         if response.status_code == 403:
-            raise SourceError("Namecheap refused access. The account needs a verified phone "
-                              "number: verify it at namecheap.com/market.")
+            try:
+                code = str(response.json()["code"])
+            except (ValueError, KeyError, TypeError):
+                code = "no reason given"
+            hint = (" The account needs a verified phone number: verify it at namecheap.com/market."
+                    if code == "ERR_PHONE_NOT_VERIFIED" else "")
+            raise SourceError(f"Namecheap refused access ({code}).{hint}")
         if response.status_code != 200:
             raise SourceError(f"Namecheap returned HTTP {response.status_code}.")
         try:
@@ -117,7 +123,10 @@ class NamecheapClient:
             if cursor:
                 params["cursor"] = cursor
             body = self._get("/sales", **params)
-            found += [x for item in body.get("items", []) if (x := _listing(item, item.get("id")))]
+            items = body.get("items")
+            if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+                raise SourceError("Namecheap sent an unexpected response.")
+            found += [x for item in items if (x := _listing(item, item.get("id")))]
             cursor = body.get("nextCursor")
             if not body.get("hasMore") or not cursor:
                 break

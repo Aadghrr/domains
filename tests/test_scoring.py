@@ -67,3 +67,9 @@ def test_verified_offer_above_cost_flags_arbitrage():
 
 def test_low_offer_is_not_arbitrage():
     assert score(make(), Settings(), offer=15.0, now=NOW).arbitrage is None
+
+
+def test_old_prices_are_never_a_buy():
+    s = score(strong(fetched=NOW - timedelta(hours=2)), Settings(), now=NOW)
+    assert s.verdict == "Watch" and any("refresh" in r for r in s.reasons)
+    assert score(strong(fetched=NOW), Settings(), now=NOW).verdict == "Buy"

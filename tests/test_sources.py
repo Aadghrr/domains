@@ -72,3 +72,19 @@ def test_network_failure_is_a_source_error():
         raise httpx.ConnectError("down")
     with pytest.raises(SourceError, match="reach"):
         client(handler).get("1")
+
+
+def test_banned_account_is_not_told_to_verify_phone():
+    response = httpx.Response(403, json={"code": "ERR_USER_BANNED"})
+    with pytest.raises(SourceError, match="ERR_USER_BANNED"):
+        client(lambda r: response).active()
+
+
+@pytest.mark.parametrize("items", [None, "x", [1]])
+def test_malformed_items_are_a_source_error(items):
+    with pytest.raises(SourceError, match="unexpected"):
+        client(lambda r: httpx.Response(200, json={"items": items})).active()
+
+
+def test_csv_rows_are_marked_as_csv():
+    assert parse_csv("name\na.com\n")[0].source == "csv"

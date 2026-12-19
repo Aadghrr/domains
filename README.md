@@ -19,7 +19,7 @@ Data sources:
 - Sale chance per year: 1.5% base, adjusted for extension, length, hyphens/digits, search volume,
   other extensions taken and bids.
 - Max bid: expected sale revenue after commission, divided by (1 + required return), less renewals.
-- Buy: price is within the max bid and the auction closes within 24h. Watch: within max bid, more time left.
+- Buy: price is within the max bid and the auction closes within 24h. Watch: within max bid, more time left or the price is over an hour old.
 - Arbitrage: only from offers you have verified and typed in.
 
 These weights are judgement calls and have **not** been calibrated against real sales.

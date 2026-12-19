@@ -20,6 +20,7 @@ class Listing:
     extensions_taken: int | None = None
     keyword_searches: int | None = None
     source: str = "namecheap"
+    fetched: datetime | None = None  # when the price was read
 
     @property
     def entry_price(self) -> float | None:

@@ -11,6 +11,7 @@ TLD_FACTOR = {"com": 1.0, "ai": 1.0, "net": 0.6, "org": 0.6, "io": 0.6}
 OTHER_TLD_FACTOR = 0.3
 DEFAULT_RENEWAL = 12.0
 CLOSING_SOON = timedelta(hours=24)
+STALE_AFTER = timedelta(hours=1)
 
 
 def _value(listing: Listing) -> float | None:
@@ -77,6 +78,9 @@ def score(listing: Listing, settings: Settings, offer: float | None = None,
         result.reasons.append("over your budget")
     elif entry > result.max_bid:
         result.reasons.append("price is above the maximum bid")
+    elif listing.fetched and now - listing.fetched > STALE_AFTER:
+        result.verdict = "Watch"
+        result.reasons.append("price is over an hour old: refresh before bidding")
     elif listing.end and listing.end - now <= CLOSING_SOON:
         result.verdict = "Buy"
     else:

@@ -62,7 +62,8 @@ def create_app(db_path, client_factory=env_client) -> FastAPI:
             rows = [r for r in rows if r[1].verdict == verdict]
         return templates.TemplateResponse(request, "index.html", {
             "rows": rows[:SHOWN], "total": len(rows), "counts": counts, "settings": settings,
-            "msg": msg, "sample": any(x.source == "sample" for x, _, _ in rows)})
+            "msg": msg,
+            "as_of": min((x.fetched for x, _, _ in rows if x.fetched), default=None), "sample": any(x.source == "sample" for x, _, _ in rows)})
 
     @app.post("/refresh")
     def refresh():
@@ -73,7 +74,7 @@ def create_app(db_path, client_factory=env_client) -> FastAPI:
             found = client.active()
         except SourceError as error:
             return back(message=str(error))
-        store.save_listings(found)
+        store.save_listings(found, replace=True)
         return back(message=f"Loaded {len(found)} auctions.")
 
     @app.post("/upload")
@@ -85,7 +86,7 @@ def create_app(db_path, client_factory=env_client) -> FastAPI:
             found = parse_csv(data.decode("utf-8", errors="replace"))
         except SourceError as error:
             return back(message=str(error))
-        store.save_listings(found)
+        store.save_listings(found, replace=True)
         return back(message=f"Loaded {len(found)} domains from the file.")
 
     @app.post("/demo")

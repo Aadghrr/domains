@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from domain_edge.models import Listing, Settings
@@ -11,7 +12,8 @@ def test_active_excludes_ended_and_round_trips(tmp_path):
     live = Listing("1", "a.com", end=NOW + timedelta(days=1), price=3)
     s.save_listings([live, Listing("2", "b.com", end=NOW - timedelta(days=1)),
                      Listing("3", "c.com", status="sold")])
-    assert s.active(NOW) == [live]
+    [got] = s.active(NOW)
+    assert got.fetched and replace(got, fetched=None) == live
 
 
 def test_same_domain_from_another_source_replaces_old_row(tmp_path):
@@ -38,3 +40,11 @@ def test_pick_keeps_first_max_bid_and_records_result(tmp_path):
     s.update_pick("1", "sold", 30)
     [p] = s.picks()
     assert (p["max_bid"], p["status"], p["final_price"]) == (40, "sold", 30)
+
+
+def test_new_pull_drops_missing_rows_from_that_source_only(tmp_path):
+    s = Store(tmp_path / "a.db")
+    s.save_listings([Listing("1", "a.com"), Listing("2", "b.com"),
+                     Listing("csv:c.com", "c.com", source="csv")])
+    s.save_listings([Listing("2", "b.com")], replace=True)
+    assert sorted(x.name for x in s.active(NOW)) == ["b.com", "c.com"]

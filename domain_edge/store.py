@@ -2,7 +2,7 @@ import json
 import sqlite3
 from contextlib import closing
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 
 from .models import Listing, Settings
 
@@ -30,10 +30,15 @@ class Store:
             db.executemany(sql, rows)
             return []
 
-    def save_listings(self, listings: list[Listing]):
+    def save_listings(self, listings: list[Listing], replace: bool = False):
+        """replace: this is a fresh pull, so drop its source's rows that are not in it."""
+        fetched = datetime.now(timezone.utc).isoformat()
         with closing(sqlite3.connect(self.path)) as db, db:
+            if replace:
+                for source in {x.source for x in listings} or {"namecheap"}:
+                    db.execute("DELETE FROM listings WHERE json_extract(data, '$.source') = ?", (source,))
             for x in listings:
-                data = asdict(x) | {"end": x.end.isoformat() if x.end else None}
+                data = asdict(x) | {"end": x.end.isoformat() if x.end else None, "fetched": fetched}
                 db.execute("DELETE FROM listings WHERE name = ?", (x.name,))
                 db.execute("INSERT OR REPLACE INTO listings VALUES (?, ?, ?)",
                            (x.id, x.name, json.dumps(data)))
@@ -43,6 +48,7 @@ class Store:
         for row in self._run("SELECT data FROM listings"):
             data = json.loads(row["data"])
             data["end"] = data["end"] and datetime.fromisoformat(data["end"])
+            data["fetched"] = data.get("fetched") and datetime.fromisoformat(data["fetched"])
             x = Listing(**data)
             if x.status == "active" and (x.end is None or x.end > now):
                 found.append(x)

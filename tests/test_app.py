@@ -91,3 +91,16 @@ def test_domain_names_are_escaped(tmp_path):
     web = app(tmp_path)
     page = web.post("/upload", files={"file": ("a.csv", b"name,price\n<script>x.com,5\n")}).text
     assert "<script>x" not in page
+
+
+def test_page_shows_price_age_and_withdrawn_auction_disappears(tmp_path):
+    client = FakeClient()
+    web = app(tmp_path, client)
+    assert "Prices as of" in web.post("/refresh").text
+    client.active = lambda max_pages=10: []
+    assert "solar.com" not in web.post("/refresh").text
+
+
+def test_negative_money_reads_naturally(tmp_path):
+    page = app(tmp_path).post("/demo").text
+    assert "-$" in page and "$-" not in page
